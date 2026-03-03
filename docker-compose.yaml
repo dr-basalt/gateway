@@ -6,7 +6,8 @@ services:
       - "8787:8787"
       - "8788:8788"
     restart: always
-    env_file:
-      - .env
+    environment:
+      - FETCH_SETTINGS_FROM_FILE=true
+      - NODE_ENV=production
     volumes:
       - ./conf.json:/app/conf.json
