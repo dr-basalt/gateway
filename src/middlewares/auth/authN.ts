@@ -12,7 +12,7 @@ import { fetchApiKeyDetails } from '../../services/albus';
 import { preRequestUsageValidator } from '../portkey/handlers/usage';
 import { preRequestRateLimitValidator } from '../portkey/handlers/rateLimits';
 import { hash } from '../portkey/utils';
-import { METRICS_KEYS } from '../../globals';
+import { METRICS_KEYS, AUTH_SCOPES } from '../../globals';
 import { isValidJwt } from '../../utils/misc';
 import { setContext, ContextKeys } from '../portkey/contextHelpers';
 import { Environment } from '../../utils/env';
@@ -50,6 +50,47 @@ export const authNMiddleWare = () => {
 
     if (!apiKey && authorizationHeader) {
       apiKey = authorizationHeader;
+    }
+
+    // OSS mode: skip Albus when running from local config file
+    if (Environment(cfEnv).FETCH_SETTINGS_FROM_FILE === 'true') {
+      const { fetchOrganisationDetailsFromFile } = await import(
+        '../../services/albus/configFile'
+      );
+      const orgDetails = await fetchOrganisationDetailsFromFile();
+      const allScopes = Object.values(AUTH_SCOPES).flatMap((group) =>
+        Object.values(group)
+      );
+      const organisationDetails: OrganisationDetails = {
+        id: orgDetails.id,
+        name: orgDetails.name,
+        settings: orgDetails.settings,
+        isFirstGenerationDone: true,
+        workspaceDetails: (orgDetails.workspaceDetails || {}) as any,
+        scopes: allScopes,
+        defaults: {},
+        usageLimits: [],
+        rateLimits: [],
+        status: EntityStatus.ACTIVE,
+        ownerId: undefined,
+        enterpriseSettings: undefined,
+        apiKeyDetails: {
+          id: 'local',
+          key: apiKey || 'local',
+          isJwt: false,
+          scopes: allScopes,
+          defaults: {},
+          usageLimits: [],
+          rateLimits: [],
+          status: EntityStatus.ACTIVE,
+        },
+        organisationDefaults: { input_guardrails: undefined },
+      };
+      setContext(c, ContextKeys.ORGANISATION_DETAILS, organisationDetails);
+      const headersObj = Object.fromEntries(c.req.raw.headers);
+      c.set('headersObj', headersObj);
+      c.set(METRICS_KEYS.AUTH_N_MIDDLEWARE_END, Date.now());
+      return next();
     }
 
     let apiKeyDetails;

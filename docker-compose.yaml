@@ -1,14 +1,12 @@
 version: '3'
 services:
   web:
+    image: drbasalt/gateway:2.0.0
     ports:
       - "8787:8787"
-    image: "drbasalt/gateway:2.0.1"
+      - "8788:8788"
     restart: always
     env_file:
       - .env
-    depends_on:
-      - redis
-  redis:
-    image: redis:alpine
-    restart: always
+    volumes:
+      - ./conf.json:/app/conf.json
