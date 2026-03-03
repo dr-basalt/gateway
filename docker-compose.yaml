@@ -3,7 +3,7 @@ services:
   web:
     ports:
       - "8787:8787"
-    image: "portkeyai/gateway_enterprise:1.2.0"
+    image: "drbasalt/gateway:2.0.1"
     restart: always
     env_file:
       - .env
